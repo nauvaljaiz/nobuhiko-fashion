@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Local Japanese minimalist clothing item in the Koharu Atelier catalog",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "enum": ["Outerwear", "Atasan", "Bawahan", "Dress", "Setelan"] },
+        "seasonalCollection": {
+          "type": "string",
+          "enum": ["Sakura Spring", "Autumn Kimono", "Summer Linen Look"]
+        },
+        "price": { "type": "number" },
+        "stock": { "type": "number" },
+        "weightGrams": { "type": "number" },
+        "fabric": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "imageUrl": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "sizes": { "type": "array" },
+        "colorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "colorHex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "slug",
+        "category",
+        "seasonalCollection",
+        "price",
+        "stock",
+        "weightGrams",
+        "fabric",
+        "description",
+        "imageUrl",
+        "sizes",
+        "colorName",
+        "colorHex",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Non-sensitive user profile attributes for Koharu Atelier members",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 400 },
+        "memberTier": { "type": "string", "enum": ["Sakura Member", "Hanami VIP"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "photoUrl", "memberTier", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing AES-256-GCM encrypted phone and shipping address",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "encryptedPayload": { "type": "string", "minLength": 16, "maxLength": 4000 },
+        "encryptionIv": { "type": "string", "minLength": 12, "maxLength": 64 },
+        "encryptionAlgo": { "type": "string", "enum": ["AES-256-GCM"] },
+        "cityId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "encryptedPayload", "encryptionIv", "encryptionAlgo", "cityId", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with courier shipping rate, payment status, encrypted contact snapshot, and real-time WhatsApp notifications",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^KHR-[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "encryptedContact": { "type": "string", "minLength": 16, "maxLength": 4000 },
+        "encryptionIv": { "type": "string", "minLength": 12, "maxLength": 64 },
+        "destinationCity": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "courierName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "courierService": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shippingCost": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "totalWeightGrams": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["QRIS", "Virtual Account BCA", "Virtual Account Mandiri", "Kartu Kredit Terenkripsi"] },
+        "paymentStatus": { "type": "string", "enum": ["menunggu", "terverifikasi", "gagal"] },
+        "orderStatus": { "type": "string", "enum": ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled"] },
+        "trackingNumber": { "type": "string", "maxLength": 64 },
+        "items": { "type": "array" },
+        "whatsappLogs": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerName",
+        "encryptedContact",
+        "encryptionIv",
+        "destinationCity",
+        "courierName",
+        "courierService",
+        "shippingCost",
+        "subtotal",
+        "totalAmount",
+        "totalWeightGrams",
+        "paymentMethod",
+        "paymentStatus",
+        "orderStatus",
+        "trackingNumber",
+        "items",
+        "whatsappLogs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Buyer-to-seller live chat conversation metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "lastMessage": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "unreadByAdmin": { "type": "boolean" },
+        "unreadByUser": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "lastMessage", "unreadByAdmin", "unreadByUser", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a buyer-seller chat thread",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["buyer", "seller"] },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderRole", "senderName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable catalog of Koharu Atelier clothing items; writable only by verified admins"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Member display profile; readable and writable only by the owner or verified admin"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly isolated encrypted PII (WhatsApp number, shipping address); owner or admin only"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with shipping details, encrypted contact, and WhatsApp notification logs"
+    },
+    "/chatThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Live buyer-seller chat threads"
+    },
+    "/chatThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a live chat thread gated by parent thread ownership or admin role"
+    }
+  }
+}

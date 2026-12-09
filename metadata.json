@@ -1,0 +1,6 @@
+{
+  "name": "Koharu Atelier — Busana Lokal Minimalis Jepang",
+  "description": "Toko online brand pakaian lokal bergaya minimalis Jepang pastel dengan bunga sakura, keranjang belanja, cek ongkir otomatis, pembayaran online terenkripsi, notifikasi WhatsApp real-time, live chat, dan dashboard admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
