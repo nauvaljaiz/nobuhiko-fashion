@@ -430,7 +430,7 @@ export function createApp(overrides?: {
       return;
     }
     const check = engine.validateVoucherForUser(req.actor!.uid, code, subtotal);
-    if (!check.ok) {
+    if ('reason' in check) {
       res.status(400).json({ valid: false, error: check.reason });
       return;
     }
@@ -447,7 +447,7 @@ export function createApp(overrides?: {
   app.post('/api/products', requireAdmin, async (req, res, next) => {
     try {
       const parsed = validateProductInput(req.body);
-      if (!parsed.ok) {
+      if ('error' in parsed) {
         res.status(400).json({ error: parsed.error });
         return;
       }
@@ -466,7 +466,7 @@ export function createApp(overrides?: {
         return;
       }
       const parsed = validateProductInput(req.body);
-      if (!parsed.ok) {
+      if ('error' in parsed) {
         res.status(400).json({ error: parsed.error });
         return;
       }
@@ -527,7 +527,7 @@ export function createApp(overrides?: {
           : req.body;
 
       const parsed = validateCreateOrderInput(bodyWithIdem);
-      if (!parsed.ok) {
+      if ('error' in parsed) {
         res.status(400).json({ error: parsed.error });
         return;
       }

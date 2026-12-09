@@ -824,7 +824,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return finalizedOrder;
         }
 
-        if (!apiRes.unavailable) {
+        if ('error' in apiRes && !apiRes.unavailable) {
           throw new Error(apiRes.error);
         }
       }
@@ -975,7 +975,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           );
           return;
         }
-        if (!apiRes.unavailable) {
+        if ('error' in apiRes && !apiRes.unavailable) {
           pushToast('Gagal Memperbarui Status', apiRes.error, 'info');
           return;
         }
@@ -1081,7 +1081,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         pushToast('Refund Diproses', `Pesanan ${apiRes.data.order.orderNumber} telah di-refund.`, 'info');
         return;
       }
-      if (!apiRes.unavailable) {
+      if ('error' in apiRes && !apiRes.unavailable) {
         pushToast('Refund Ditolak', apiRes.error, 'info');
         return;
       }
@@ -1136,7 +1136,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             body: cleanProduct,
           }
         );
-        if (!apiRes.ok && !apiRes.unavailable) {
+        if ('error' in apiRes && !apiRes.unavailable) {
           pushToast('Gagal Menyimpan Produk', apiRes.error, 'info');
           return;
         }
@@ -1207,7 +1207,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const apiRes = await apiRequest<{ deleted: boolean }>(`/api/products/${productId}`, {
           method: 'DELETE',
         });
-        if (!apiRes.ok && !apiRes.unavailable) {
+        if ('error' in apiRes && !apiRes.unavailable) {
           pushToast('Gagal Menghapus Produk', apiRes.error, 'info');
           return;
         }

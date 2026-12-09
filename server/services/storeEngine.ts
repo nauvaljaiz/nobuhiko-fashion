@@ -411,7 +411,7 @@ export class StoreEngine {
       let appliedVoucherCode: string | undefined;
       if (input.voucherCode) {
         const vResult = this.validateVoucherForUser(userId, input.voucherCode, subtotal);
-        if (!vResult.ok) {
+        if ('reason' in vResult) {
           throw new StoreBusinessError(400, 'VOUCHER_INVALID', vResult.reason);
         }
         discountAmount = vResult.discountAmount;
