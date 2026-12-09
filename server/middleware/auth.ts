@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { OWNER_ADMIN_EMAIL } from '../../src/utils/accessControl';
 import type { ServerConfig } from '../config';
 import { signHmacSha256, verifyHmacSha256, verifyTotpCode } from '../crypto/piiVault';
+import type { SessionManager, SessionRecord } from '../services/sessionManager';
 import type { SecurityAuditLogger } from '../utils/auditLog';
 
 export interface AuthenticatedActor {
@@ -12,6 +13,7 @@ export interface AuthenticatedActor {
   role: 'owner' | 'customer';
   mfaVerified: boolean;
   authMethod: 'firebase_jwt' | 'session_cookie';
+  sessionId?: string;
 }
 
 declare global {
@@ -83,7 +85,6 @@ export async function verifyFirebaseIdToken(
   const [headerB64, payloadB64, sigB64] = parts;
   const header = decodeBase64UrlJson<{ alg?: string; kid?: string; typ?: string }>(headerB64);
 
-  // Strict algorithm allowlist: RS256 only
   if (header.alg !== 'RS256' || !header.kid) {
     throw new Error('Disallowed JWT algorithm or missing kid');
   }
@@ -146,13 +147,8 @@ export async function verifyFirebaseIdToken(
   };
 }
 
-export interface SessionCookiePayload {
+export interface CompactSessionCookiePayload {
   sid: string;
-  uid: string;
-  email: string;
-  emailVerified: boolean;
-  role: 'owner' | 'customer';
-  mfaVerified: boolean;
   exp: number;
 }
 
@@ -160,26 +156,20 @@ export function getSessionCookieName(config: ServerConfig): string {
   return config.isProduction ? '__Host-koharu_session' : 'koharu_session';
 }
 
-export function createSignedSessionToken(
-  actor: Omit<SessionCookiePayload, 'sid' | 'exp'>,
-  config: ServerConfig,
-  ttlSeconds = 3600 * 4
-): string {
-  const payload: SessionCookiePayload = {
-    sid: crypto.randomUUID(),
-    ...actor,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+export function signSessionCookieToken(session: SessionRecord, config: ServerConfig): string {
+  const payload: CompactSessionCookiePayload = {
+    sid: session.sid,
+    exp: Math.floor(session.absoluteExpiresAt / 1000),
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = signHmacSha256(encoded, config.sessionSigningSecret);
   return `${encoded}.${sig}`;
 }
 
-export function verifySignedSessionToken(
+export function verifySessionCookieSignature(
   token: string,
-  config: ServerConfig,
-  revokedSessionIds?: Set<string>
-): SessionCookiePayload | null {
+  config: ServerConfig
+): CompactSessionCookiePayload | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
@@ -189,10 +179,9 @@ export function verifySignedSessionToken(
   try {
     const payload = JSON.parse(
       Buffer.from(encoded, 'base64url').toString('utf8')
-    ) as SessionCookiePayload;
-    if (!payload.uid || !payload.sid || typeof payload.exp !== 'number') return null;
+    ) as CompactSessionCookiePayload;
+    if (!payload.sid || typeof payload.exp !== 'number') return null;
     if (payload.exp <= Math.floor(Date.now() / 1000)) return null;
-    if (revokedSessionIds?.has(payload.sid)) return null;
     return payload;
   } catch {
     return null;
@@ -212,39 +201,49 @@ function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
+export function extractSessionIdFromRequest(req: Request, config: ServerConfig): string | null {
+  const cookieToken = readCookie(req, getSessionCookieName(config));
+  if (!cookieToken) return null;
+  const parsed = verifySessionCookieSignature(cookieToken, config);
+  return parsed?.sid || null;
+}
+
 export function createAuthMiddleware(
   config: ServerConfig,
   audit: SecurityAuditLogger,
+  sessionManager: SessionManager,
   options?: {
     jwksFetcher?: JwksFetcher;
-    revokedSessionIds?: Set<string>;
   }
 ) {
   const cookieName = getSessionCookieName(config);
   const jwksFetcher = options?.jwksFetcher || defaultJwksFetcher;
-  const revokedSessionIds = options?.revokedSessionIds || new Set<string>();
 
   async function resolveActor(req: Request): Promise<AuthenticatedActor | null> {
+    const cookieToken = readCookie(req, cookieName);
+    if (cookieToken) {
+      const signedCookie = verifySessionCookieSignature(cookieToken, config);
+      if (signedCookie) {
+        const session = sessionManager.validateSession(signedCookie.sid);
+        if (session) {
+          return {
+            uid: session.uid,
+            email: session.email,
+            emailVerified: session.emailVerified,
+            role: session.role,
+            mfaVerified: session.mfaVerified,
+            authMethod: 'session_cookie',
+            sessionId: session.sid,
+          };
+        }
+      }
+    }
+
     const authHeader = req.headers.authorization;
     if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
       const token = authHeader.slice(7).trim();
       if (token) {
         return verifyFirebaseIdToken(token, config.firebaseProjectId, jwksFetcher);
-      }
-    }
-
-    const cookieToken = readCookie(req, cookieName);
-    if (cookieToken) {
-      const session = verifySignedSessionToken(cookieToken, config, revokedSessionIds);
-      if (session) {
-        return {
-          uid: session.uid,
-          email: session.email,
-          emailVerified: session.emailVerified,
-          role: session.role,
-          mfaVerified: session.mfaVerified,
-          authMethod: 'session_cookie',
-        };
       }
     }
 
@@ -304,7 +303,6 @@ export function createAuthMiddleware(
         return;
       }
 
-      // If ADMIN_TOTP_SECRET is configured, enforce MFA verification (via Firebase 2FA or TOTP header)
       if (config.adminTotpSecret && !actor.mfaVerified) {
         const totpHeader =
           typeof req.headers['x-admin-totp'] === 'string' ? req.headers['x-admin-totp'] : '';
@@ -335,6 +333,5 @@ export function createAuthMiddleware(
   return {
     requireAuth,
     requireAdmin,
-    revokedSessionIds,
   };
 }

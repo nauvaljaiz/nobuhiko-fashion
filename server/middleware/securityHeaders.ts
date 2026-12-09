@@ -48,8 +48,16 @@ export function createSecurityHeadersMiddleware(config: ServerConfig) {
     }
 
     if (req.path.startsWith('/api/')) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-      res.setHeader('Pragma', 'no-cache');
+      const isPublicCacheableRead =
+        req.method === 'GET' &&
+        (req.path === '/api/products' ||
+          req.path.startsWith('/api/products/') ||
+          req.path === '/api/shipping/rates');
+      if (!isPublicCacheableRead) {
+        res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Vary', 'Authorization, Cookie, Origin');
+      }
     }
 
     next();

@@ -21,7 +21,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
-import { apiRequest, exchangeFirebaseSession } from '../lib/apiClient';
+import { apiRequest, exchangeFirebaseSession, resetExchangedSessionState } from '../lib/apiClient';
 import { SEED_CHAT_THREADS, SEED_ORDERS, SEED_PRODUCTS } from '../data/seedCatalog';
 import type {
   ActiveView,
@@ -302,7 +302,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setCart((prev) => sanitizeCartItems(prev, products));
+    setCart((prev) => {
+      const next = sanitizeCartItems(prev, products);
+      if (
+        next.length === prev.length &&
+        next.every(
+          (item, i) =>
+            item.productId === prev[i]?.productId &&
+            item.size === prev[i]?.size &&
+            item.quantity === prev[i]?.quantity &&
+            item.price === prev[i]?.price
+        )
+      ) {
+        return prev;
+      }
+      return next;
+    });
   }, [products]);
 
   useEffect(() => {
@@ -658,6 +673,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const signOutUser = useCallback(async () => {
     await apiRequest('/api/auth/logout', { method: 'POST' });
+    resetExchangedSessionState();
     await signOut(auth);
     setCart([]);
     setWishlist([]);

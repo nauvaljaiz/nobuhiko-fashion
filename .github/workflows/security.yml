@@ -53,3 +53,14 @@ jobs:
 
       - name: Verify production frontend & server builds
         run: npm run build && npm run build:server
+
+      - name: Enforce entry JS bundle size budget (<= 150 kB raw)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const files = fs.readdirSync('dist/assets').filter(f => /^index-.*\.js$/.test(f));
+            if (!files.length) throw new Error('Missing entry JS bundle');
+            const sz = fs.statSync('dist/assets/' + files[0]).size;
+            console.log('Entry JS bundle:', files[0], sz, 'bytes');
+            if (sz > 153600) throw new Error('Entry JS bundle exceeds 150 kB budget: ' + sz);
+          "

@@ -100,16 +100,26 @@ export async function apiRequest<T>(
   }
 }
 
+let lastExchangedUid: string | null = null;
+
 export async function exchangeFirebaseSession(): Promise<void> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return;
+  if (lastExchangedUid === user.uid) return;
   try {
     const idToken = await user.getIdToken();
-    await apiRequest('/api/auth/session', {
+    const res = await apiRequest('/api/auth/session', {
       method: 'POST',
       body: { idToken },
     });
+    if (res.ok) {
+      lastExchangedUid = user.uid;
+    }
   } catch {
     // Graceful no-op when running in static Vite preview without Express server
   }
+}
+
+export function resetExchangedSessionState(): void {
+  lastExchangedUid = null;
 }

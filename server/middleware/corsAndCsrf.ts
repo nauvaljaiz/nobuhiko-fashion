@@ -26,9 +26,18 @@ export function issueCsrfToken(res: Response, config: ServerConfig): string {
     sameSite: 'lax',
     secure: config.isProduction,
     path: '/',
-    maxAge: 1000 * 60 * 60 * 12,
+    maxAge: 1000 * 60 * 60 * 4,
   });
   return token;
+}
+
+export function clearCsrfCookie(res: Response, config: ServerConfig): void {
+  res.clearCookie(CSRF_COOKIE_NAME, {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: config.isProduction,
+    path: '/',
+  });
 }
 
 export function createCorsAndCsrfMiddleware(config: ServerConfig, audit: SecurityAuditLogger) {

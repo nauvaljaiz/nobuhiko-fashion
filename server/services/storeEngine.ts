@@ -139,10 +139,16 @@ export class StoreEngine {
 
   private readonly config: ServerConfig;
   private readonly audit: SecurityAuditLogger;
+  private readonly onCatalogMutated?: () => void;
 
-  constructor(config: ServerConfig, audit: SecurityAuditLogger) {
+  constructor(
+    config: ServerConfig,
+    audit: SecurityAuditLogger,
+    options?: { onCatalogMutated?: () => void }
+  ) {
     this.config = config;
     this.audit = audit;
+    this.onCatalogMutated = options?.onCatalogMutated;
     for (const p of SEED_PRODUCTS) {
       this.products.set(p.id, { ...p, sizes: [...p.sizes] });
     }
@@ -203,6 +209,7 @@ export class StoreEngine {
         updatedAt: nowIso,
       };
       this.products.set(id, saved);
+      this.onCatalogMutated?.();
 
       this.audit.record({
         severity: 'INFO',
@@ -223,6 +230,7 @@ export class StoreEngine {
     return this.withLock(() => {
       const existed = this.products.delete(productId);
       if (existed) {
+        this.onCatalogMutated?.();
         this.audit.record({
           severity: 'INFO',
           eventType: 'PRODUCT_DELETED',
@@ -430,6 +438,7 @@ export class StoreEngine {
         prod.stock -= qty;
         prod.updatedAt = new Date().toISOString();
       }
+      this.onCatalogMutated?.();
       if (appliedVoucherCode) {
         this.voucherGlobalUsage.set(
           appliedVoucherCode,
@@ -764,12 +773,17 @@ export class StoreEngine {
   }
 
   private restoreStockAndVoucherForOrder(order: ServerOrderRecord): void {
+    let stockChanged = false;
     for (const item of order.items) {
       const prod = this.products.get(item.productId);
       if (prod) {
         prod.stock += item.quantity;
         prod.updatedAt = new Date().toISOString();
+        stockChanged = true;
       }
+    }
+    if (stockChanged) {
+      this.onCatalogMutated?.();
     }
     if (order.appliedVoucherCode) {
       const g = this.voucherGlobalUsage.get(order.appliedVoucherCode) || 0;
